@@ -10,10 +10,10 @@ it('publishes the filter after verifying every username including already positi
     $users = User::factory(2)->create();
     $redis = Mockery::mock();
     Redis::shouldReceive('connection')->with('bloom')->andReturn($redis);
-    $redis->shouldReceive('rawCommand')->once()->with('BF.RESERVE', Mockery::pattern('/^users:usernames:building:/'), 0.01, 2)->andReturnTrue();
-    $redis->shouldReceive('rawCommand')->once()->with('BF.MADD', Mockery::type('string'), ...$users->pluck('username'))->andReturn([1, 0]);
-    $redis->shouldReceive('rawCommand')->once()->with('BF.MEXISTS', Mockery::type('string'), ...$users->pluck('username'))->andReturn([1, 1]);
-    $redis->shouldReceive('rename')->once()->with(Mockery::type('string'), 'users:usernames')->andReturnTrue();
+    $redis->shouldReceive('rawCommand')->once()->with('BF.RESERVE', Mockery::pattern('/^users:usernames:v2:building:/'), 0.01, 2)->andReturnTrue();
+    $redis->shouldReceive('rawCommand')->once()->with('BF.MADD', Mockery::type('string'), ...$users->pluck('username')->map(fn (string $name): string => strtolower($name)))->andReturn([1, 0]);
+    $redis->shouldReceive('rawCommand')->once()->with('BF.MEXISTS', Mockery::type('string'), ...$users->pluck('username')->map(fn (string $name): string => strtolower($name)))->andReturn([1, 1]);
+    $redis->shouldReceive('rename')->once()->with(Mockery::type('string'), 'users:usernames:v2')->andReturnTrue();
     $redis->shouldReceive('del')->once();
 
     $this->artisan('users:build-bloom')->expectsOutput('Verified usernames: 2. Batches: 1.')->assertSuccessful();

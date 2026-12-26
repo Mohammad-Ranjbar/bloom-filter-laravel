@@ -3,13 +3,16 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\UsernameBloomFilter;
 use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
 {
-    public function run(): void
+    public function run(UsernameBloomFilter $filter): void
     {
+        $filter->invalidate();
         User::query()->truncate();
-        User::factory(10000)->create();
+        User::withoutEvents(fn () => User::factory(10000)->create());
+        $this->command->call('users:build-bloom');
     }
 }
